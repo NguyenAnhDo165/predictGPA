@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GPA Predictor — Student Lifestyle</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+
+<style>
+/* ── Reset & Base ─────────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --ink:        #0e0e0e;
+  --ink-muted:  #5a5a5a;
+  --ink-faint:  #a0a0a0;
+  --surface:    #ffffff;
+  --bg:         #f4f1eb;
+  --rule:       #e0dbd0;
+  --accent:     #1d4ed8;
+  --accent-lt:  #dbeafe;
+  --success:    #15803d;
+  --success-lt: #dcfce7;
+  --warn:       #b45309;
+  --warn-lt:    #fef3c7;
+  --danger:     #b91c1c;
+  --danger-lt:  #fee2e2;
+  --radius:     12px;
+  --radius-sm:  8px;
+  --shadow:     0 1px 4px rgba(0,0,0,.07), 0 4px 24px rgba(0,0,0,.06);
+}
+
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  min-height: 100vh;
+  line-height: 1.6;
+}
+
+/* ── Page header ──────────────────────────────────────────────────────────── */
+.page-header {
+  background: var(--ink);
+  color: #fff;
+  padding: 3rem 2rem 2.5rem;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+.page-header::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 32px,
+    rgba(255,255,255,.03) 32px,
+    rgba(255,255,255,.03) 33px
+  );
+  pointer-events: none;
+}
+.page-header h1 {
+  font-family: 'Syne', sans-serif;
+  font-size: clamp(2rem, 5vw, 3.2rem);
+  font-weight: 800;
+  letter-spacing: -.02em;
+  line-height: 1.1;
+  position: relative;
+}
+.page-header h1 span { color: #60a5fa; }
+.page-header p {
+  margin-top: .75rem;
+  font-size: 1rem;
+  color: rgba(255,255,255,.6);
+  font-weight: 300;
+  position: relative;
+}
+.model-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 1.25rem;
+  padding: 5px 14px;
+  border: 1px solid rgba(255,255,255,.2);
+  border-radius: 99px;
+  font-size: .75rem;
+  color: rgba(255,255,255,.7);
+  position: relative;
+}
+.dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: #4ade80;
+  animation: pulse 2s infinite;
+}
+@keyframes pulse {
+  0%,100% { opacity: 1; } 50% { opacity: .3; }
+}
+
+/* ── Layout ───────────────────────────────────────────────────────────────── */
+.layout {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 2.5rem 1.5rem 4rem;
+  display: grid;
+  grid-template-columns: 1fr 380px;
+  gap: 2rem;
+  align-items: start;
+}
+@media (max-width: 860px) {
+  .layout { grid-template-columns: 1fr; }
+}
+
+/* ── Cards ────────────────────────────────────────────────────────────────── */
+.card {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 1.75rem;
+  box-shadow: var(--shadow);
+  border: 1px solid var(--rule);
+}
+.card-title {
+  font-family: 'Syne', sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: .01em;
+  margin-bottom: 1.5rem;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.card-title .icon {
+  width: 28px; height: 28px;
+  background: var(--ink);
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: .9rem;
+  flex-shrink: 0;
+}
+
+/* ── Form grid ────────────────────────────────────────────────────────────── */
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem;
+}
+@media (max-width: 560px) { .form-grid { grid-template-columns: 1fr; } }
+
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field.full { grid-column: 1 / -1; }
+
+label {
+  font-size: .78rem;
+  font-weight: 500;
+  color: var(--ink-muted);
+  letter-spacing: .03em;
+  text-transform: uppercase;
+}
+
+/* Slider container */
+.slider-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--bg);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+}
+.slider-wrap input[type=range] {
+  flex: 1;
+  -webkit-appearance: none;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--rule);
+  outline: none;
+  cursor: pointer;
+}
+.slider-wrap input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  background: var(--ink);
+  border: 2px solid #fff;
+  box-shadow: 0 1px 4px rgba(0,0,0,.2);
+  cursor: pointer;
+  transition: background .15s;
+}
+.slider-wrap input[type=range]:hover::-webkit-slider-thumb { background: var(--accent); }
+.slider-val {
+  font-family: 'Syne', sans-serif;
+  font-size: .95rem;
+  font-weight: 700;
+  min-width: 2.5rem;
+  text-align: right;
+  color: var(--ink);
+}
+
+/* Select */
+select {
+  appearance: none;
+  background: var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' stroke='%235a5a5a' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") right 12px center no-repeat;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  padding: 10px 36px 10px 14px;
+  font-family: inherit;
+  font-size: .9rem;
+  color: var(--ink);
+  cursor: pointer;
+  width: 100%;
+  transition: border-color .15s, box-shadow .15s;
+}
+select:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-lt);
+}
+
+/* ── Submit button ────────────────────────────────────────────────────────── */
+.btn-predict {
+  margin-top: 1.5rem;
+  width: 100%;
+  padding: 14px;
+  background: var(--ink);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius-sm);
+  font-family: 'Syne', sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: .02em;
+  cursor: pointer;
+  transition: background .2s, transform .1s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.btn-predict:hover  { background: #1e40af; }
+.btn-predict:active { transform: scale(.98); }
+.btn-predict:disabled { background: var(--ink-faint); cursor: not-allowed; transform: none; }
+.spinner {
+  width: 16px; height: 16px;
+  border: 2px solid rgba(255,255,255,.4);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin .6s linear infinite;
+  display: none;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Error ────────────────────────────────────────────────────────────────── */
+.error-box {
+  display: none;
+  margin-top: 1rem;
+  padding: 12px 16px;
+  background: var(--danger-lt);
+  border: 1px solid #fca5a5;
+  border-radius: var(--radius-sm);
+  font-size: .85rem;
+  color: var(--danger);
+}
+
+/* ── Result panel ─────────────────────────────────────────────────────────── */
+.result-panel { position: sticky; top: 1.5rem; }
+
+.gpa-display {
+  text-align: center;
+  padding: 2rem 1rem;
+  border-bottom: 1px solid var(--rule);
+  margin-bottom: 1.25rem;
+}
+.gpa-number {
+  font-family: 'Syne', sans-serif;
+  font-size: 5rem;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--ink);
+  letter-spacing: -.04em;
+  transition: color .4s;
+}
+.gpa-scale {
+  font-size: .78rem;
+  color: var(--ink-faint);
+  margin-top: 2px;
+}
+.gpa-badge {
+  display: inline-block;
+  margin-top: 10px;
+  padding: 4px 16px;
+  border-radius: 99px;
+  font-size: .8rem;
+  font-weight: 500;
+  transition: all .3s;
+}
+
+/* GPA bar */
+.gpa-bar-wrap { margin: 0 0 1.5rem; }
+.gpa-bar-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: .72rem;
+  color: var(--ink-faint);
+  margin-bottom: 6px;
+}
+.gpa-bar-track {
+  height: 8px;
+  background: var(--bg);
+  border-radius: 4px;
+  overflow: hidden;
+  border: 1px solid var(--rule);
+}
+.gpa-bar-fill {
+  height: 100%;
+  border-radius: 4px;
+  background: var(--ink);
+  width: 0%;
+  transition: width .6s cubic-bezier(.4,0,.2,1), background .4s;
+}
+
+/* Contribution bars */
+.contrib-section { margin-bottom: 1.5rem; }
+.contrib-title {
+  font-size: .72rem;
+  font-weight: 500;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  margin-bottom: .75rem;
+}
+.contrib-item { margin-bottom: .6rem; }
+.contrib-header {
+  display: flex;
+  justify-content: space-between;
+  font-size: .8rem;
+  margin-bottom: 3px;
+  color: var(--ink-muted);
+}
+.contrib-header strong { color: var(--ink); font-weight: 500; }
+.contrib-bar-track {
+  height: 5px;
+  background: var(--bg);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.contrib-bar-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width .6s cubic-bezier(.4,0,.2,1) .1s;
+}
+.contrib-bar-fill.pos { background: var(--success); }
+.contrib-bar-fill.neg { background: var(--danger); }
+
+/* Model stats */
+.model-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+}
+.stat-chip {
+  background: var(--bg);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  text-align: center;
+}
+.stat-chip .num {
+  font-family: 'Syne', sans-serif;
+  font-size: .95rem;
+  font-weight: 700;
+}
+.stat-chip .lbl {
+  font-size: .68rem;
+  color: var(--ink-faint);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+
+/* Empty state */
+.empty-state {
+  text-align: center;
+  padding: 2.5rem 1rem;
+  color: var(--ink-faint);
+}
+.empty-state .big { font-size: 3rem; margin-bottom: .5rem; }
+.empty-state p { font-size: .85rem; }
+
+/* API info section */
+.api-section { margin-top: 2rem; }
+.code-block {
+  background: #1e1e2e;
+  border-radius: var(--radius-sm);
+  padding: 1rem 1.25rem;
+  overflow-x: auto;
+  font-family: 'Courier New', monospace;
+  font-size: .78rem;
+  line-height: 1.7;
+  color: #cdd6f4;
+  margin-top: .75rem;
+}
+.code-block .kw  { color: #cba6f7; }
+.code-block .str { color: #a6e3a1; }
+.code-block .num { color: #fab387; }
+.code-block .cm  { color: #6c7086; font-style: italic; }
+
+/* ── Animations ───────────────────────────────────────────────────────────── */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.fade-in { animation: fadeIn .4s ease forwards; }
+</style>
+</head>
+<body>
+
+<header class="page-header">
+  <h1>Student <span>GPA</span> Predictor</h1>
+  <p>Dự đoán điểm GPA dựa trên thói quen sinh hoạt hằng ngày</p>
+  <div class="model-badge">
+    <span class="dot"></span>
+    Linear Regression · R² = 0.547 · MAE = 0.165 · 2,000 mẫu
+  </div>
+</header>
+
+<div class="layout">
+
+  <!-- ── LEFT: Form ──────────────────────────────────────────────────────── -->
+  <div>
+    <div class="card">
+      <div class="card-title">
+        <div class="icon">📋</div>
+        Thông tin sinh hoạt
+      </div>
+
+      <form id="predictForm">
+        <div class="form-grid">
+
+          <!-- Study hours -->
+          <div class="field">
+            <label>⏱ Giờ học mỗi ngày</label>
+            <div class="slider-wrap">
+              <input type="range" id="study" min="1" max="12" step="0.1" value="7">
+              <span class="slider-val" id="study-val">7.0 h</span>
+            </div>
+          </div>
+
+          <!-- Sleep hours -->
+          <div class="field">
+            <label>😴 Giờ ngủ mỗi ngày</label>
+            <div class="slider-wrap">
+              <input type="range" id="sleep" min="4" max="12" step="0.1" value="7.5">
+              <span class="slider-val" id="sleep-val">7.5 h</span>
+            </div>
+          </div>
+
+          <!-- Extracurricular -->
+          <div class="field">
+            <label>🎭 Hoạt động ngoại khóa</label>
+            <div class="slider-wrap">
+              <input type="range" id="extra" min="0" max="6" step="0.1" value="2">
+              <span class="slider-val" id="extra-val">2.0 h</span>
+            </div>
+          </div>
+
+          <!-- Social -->
+          <div class="field">
+            <label>👥 Hoạt động xã hội</label>
+            <div class="slider-wrap">
+              <input type="range" id="social" min="0" max="8" step="0.1" value="2.5">
+              <span class="slider-val" id="social-val">2.5 h</span>
+            </div>
+          </div>
+
+          <!-- Physical -->
+          <div class="field">
+            <label>🏃 Thể dục thể thao</label>
+            <div class="slider-wrap">
+              <input type="range" id="physical" min="0" max="10" step="0.1" value="4">
+              <span class="slider-val" id="physical-val">4.0 h</span>
+            </div>
+          </div>
+
+          <!-- Stress -->
+          <div class="field">
+            <label>🧠 Mức độ căng thẳng</label>
+            <select id="stress">
+              <option value="Low">😌 Thấp (Low)</option>
+              <option value="Moderate" selected>😐 Vừa (Moderate)</option>
+              <option value="High">😰 Cao (High)</option>
+            </select>
+          </div>
+
+        </div>
+
+        <div class="error-box" id="errorBox"></div>
+
+        <button type="submit" class="btn-predict" id="submitBtn">
+          <div class="spinner" id="spinner"></div>
+          <span id="btnText">✨ Dự đoán GPA</span>
+        </button>
+      </form>
+    </div>
+
+    <!-- API Reference -->
+    <div class="api-section">
+      <div class="card">
+        <div class="card-title">
+          <div class="icon">🔌</div>
+          API Reference
+        </div>
+        <p style="font-size:.85rem;color:var(--ink-muted);margin-bottom:.75rem;">
+          Gọi trực tiếp từ bất kỳ ngôn ngữ nào qua HTTP POST:
+        </p>
+        <div class="code-block">
+<span class="kw">POST</span> http://localhost:5000/predict<br>
+<span class="cm">Content-Type: application/json</span><br><br>
+{<br>
+&nbsp; <span class="str">"study_hours"</span>:        <span class="num">7.5</span>,<br>
+&nbsp; <span class="str">"extracurricular"</span>:    <span class="num">2.0</span>,<br>
+&nbsp; <span class="str">"sleep_hours"</span>:         <span class="num">7.0</span>,<br>
+&nbsp; <span class="str">"social_hours"</span>:        <span class="num">2.5</span>,<br>
+&nbsp; <span class="str">"physical_activity"</span>:  <span class="num">4.0</span>,<br>
+&nbsp; <span class="str">"stress_level"</span>:       <span class="str">"Moderate"</span><br>
+}
+        </div>
+        <p style="font-size:.78rem;color:var(--ink-faint);margin-top:.75rem;">
+          Xem thêm: <code>GET /health</code> &nbsp;|&nbsp; <code>POST /batch_predict</code>
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── RIGHT: Result panel ─────────────────────────────────────────────── -->
+  <div class="result-panel">
+    <div class="card">
+      <div class="card-title">
+        <div class="icon">🎯</div>
+        Kết quả dự đoán
+      </div>
+
+      <!-- Empty state -->
+      <div class="empty-state" id="emptyState">
+        <div class="big">📊</div>
+        <p>Nhập thông tin sinh hoạt<br>và nhấn <strong>Dự đoán GPA</strong></p>
+      </div>
+
+      <!-- Result (hidden initially) -->
+      <div id="resultContent" style="display:none;">
+
+        <div class="gpa-display">
+          <div class="gpa-number" id="gpaNumber">—</div>
+          <div class="gpa-scale">trên thang 4.0</div>
+          <div class="gpa-badge" id="gpaBadge">—</div>
+        </div>
+
+        <div class="gpa-bar-wrap">
+          <div class="gpa-bar-label">
+            <span>2.0 — Yếu</span>
+            <span>3.0</span>
+            <span>4.0 — Xuất sắc</span>
+          </div>
+          <div class="gpa-bar-track">
+            <div class="gpa-bar-fill" id="gpaBarFill"></div>
+          </div>
+        </div>
+
+        <div class="contrib-section">
+          <div class="contrib-title">Đóng góp của từng yếu tố</div>
+          <div id="contribList"></div>
+        </div>
+
+        <div class="contrib-title">Chỉ số mô hình</div>
+        <div class="model-stats">
+          <div class="stat-chip"><div class="num">0.547</div><div class="lbl">R² Score</div></div>
+          <div class="stat-chip"><div class="num">0.165</div><div class="lbl">MAE</div></div>
+          <div class="stat-chip"><div class="num">±0.206</div><div class="lbl">RMSE</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── API endpoint ─────────────────────────────────────────────────────────────
+const API_URL = 'http://localhost:5000/predict';
+
+// ── Slider setup ──────────────────────────────────────────────────────────────
+const sliders = [
+  { id: 'study',    label: 'study-val',    unit: ' h' },
+  { id: 'sleep',    label: 'sleep-val',    unit: ' h' },
+  { id: 'extra',    label: 'extra-val',    unit: ' h' },
+  { id: 'social',   label: 'social-val',   unit: ' h' },
+  { id: 'physical', label: 'physical-val', unit: ' h' },
+];
+sliders.forEach(({ id, label, unit }) => {
+  const el  = document.getElementById(id);
+  const out = document.getElementById(label);
+  const update = () => out.textContent = parseFloat(el.value).toFixed(1) + unit;
+  el.addEventListener('input', update);
+  update();
+});
+
+// ── Form submit ───────────────────────────────────────────────────────────────
+document.getElementById('predictForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+
+  const btn     = document.getElementById('submitBtn');
+  const spinner = document.getElementById('spinner');
+  const btnText = document.getElementById('btnText');
+  const errBox  = document.getElementById('errorBox');
+
+  btn.disabled = true;
+  spinner.style.display = 'block';
+  btnText.textContent   = 'Đang dự đoán…';
+  errBox.style.display  = 'none';
+
+  const payload = {
+    study_hours:       parseFloat(document.getElementById('study').value),
+    extracurricular:   parseFloat(document.getElementById('extra').value),
+    sleep_hours:       parseFloat(document.getElementById('sleep').value),
+    social_hours:      parseFloat(document.getElementById('social').value),
+    physical_activity: parseFloat(document.getElementById('physical').value),
+    stress_level:      document.getElementById('stress').value,
+  };
+
+  try {
+    const res  = await fetch(API_URL, {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify(payload),
+    });
+    const data = await res.json();
+
+    if (!res.ok) throw new Error(data.error || 'Lỗi không xác định');
+
+    renderResult(data);
+  } catch (err) {
+    errBox.textContent = '⚠️ ' + (err.message.includes('Failed to fetch')
+      ? 'Không kết nối được server. Hãy chạy: python app.py'
+      : err.message);
+    errBox.style.display = 'block';
+  } finally {
+    btn.disabled = false;
+    spinner.style.display = 'none';
+    btnText.textContent   = '✨ Dự đoán GPA';
+  }
+});
+
+// ── Render result ─────────────────────────────────────────────────────────────
+function renderResult(data) {
+  const { gpa, label, label_color, label_bg, contributions } = data;
+
+  document.getElementById('emptyState').style.display    = 'none';
+  const content = document.getElementById('resultContent');
+  content.style.display = 'block';
+  content.classList.remove('fade-in');
+  void content.offsetWidth; // reflow
+  content.classList.add('fade-in');
+
+  // GPA number
+  const gpaEl = document.getElementById('gpaNumber');
+  gpaEl.textContent = gpa.toFixed(2);
+  gpaEl.style.color = label_color;
+
+  // Badge
+  const badge = document.getElementById('gpaBadge');
+  badge.textContent        = label;
+  badge.style.background   = label_bg;
+  badge.style.color        = label_color;
+
+  // Bar fill: range 2.0 → 4.0
+  const pct = ((gpa - 2.0) / 2.0 * 100).toFixed(1);
+  const bar  = document.getElementById('gpaBarFill');
+  bar.style.width      = pct + '%';
+  bar.style.background = label_color;
+
+  // Contributions
+  const maxAbs = Math.max(...contributions.map(c => Math.abs(c.contribution)));
+  const list   = document.getElementById('contribList');
+  list.innerHTML = contributions.map(c => {
+    const barW   = maxAbs > 0 ? (Math.abs(c.contribution) / maxAbs * 100).toFixed(1) : 0;
+    const cls    = c.direction === 'positive' ? 'pos' : 'neg';
+    const sign   = c.direction === 'positive' ? '+' : '';
+    return `
+      <div class="contrib-item">
+        <div class="contrib-header">
+          <strong>${c.feature}</strong>
+          <span>${c.value} h &nbsp;·&nbsp; ${sign}${c.contribution.toFixed(4)}</span>
+        </div>
+        <div class="contrib-bar-track">
+          <div class="contrib-bar-fill ${cls}" style="width:${barW}%"></div>
+        </div>
+      </div>`;
+  }).join('');
+}
+</script>
+</body>
+</html>
